@@ -85,6 +85,7 @@ def render_roast_graph(alog_path, output_path):
     data = load_alog(alog_path)
 
     # 1. Main Data
+    # Aillio の alog は temp1 = IBTS (赤外線)・temp2 = BT (豆に触れるプローブ)。変数 bt は IBTS、et は BT を指す
     bt = force_extract_series_at_index(data, ['temp1', 'BT'])
     et = force_extract_series_at_index(data, ['temp2', 'ET'])
     if bt is None:
@@ -131,7 +132,7 @@ def render_roast_graph(alog_path, output_path):
 
     # 3. RoR Calculation
     target_temp = et if et is not None and len(et) > 0 else bt
-    ror_label = 'ΔET (7s)' if et is not None and len(et) > 0 else 'ΔBT (7s)'
+    ror_label = 'ΔBT (7s)' if et is not None and len(et) > 0 else 'ΔIBTS (7s)'
     ror = calculate_smooth_ror(target_temp, time_sec, span_sec=7)
 
     # 4. Events
@@ -141,8 +142,8 @@ def render_roast_graph(alog_path, output_path):
     drop_time = computed.get('DROP_time', time_sec[-1])
     tp_temp = computed.get('TP_BT', 0)
     fcs_temp = computed.get('FCs_BT', 0)
-    drop_temp = computed.get('DROP_BT', bt[-1])
-    charge_temp = computed.get('CHARGE_BT', bt[0])
+    drop_temp = computed.get('DROP_BT', target_temp[-1])
+    charge_temp = computed.get('CHARGE_BT', target_temp[0])
 
     # 投入直後は予熱の温度が残るので、ターニングポイントより後で探す
     over_150 = np.where((bt >= 150) & (time_sec > tp_time))[0]
@@ -180,8 +181,8 @@ def render_roast_graph(alog_path, output_path):
     # --- Main Plot ---
     ax2.plot(time_sec/60.0, ror, color='#9370DB', linewidth=1.2, alpha=0.9, label=ror_label, zorder=10)
     if et is not None:
-        ax1.plot(time_sec/60.0, et, color='#C71585', linewidth=2.5, label='ET', zorder=11)
-    ax1.plot(time_sec/60.0, bt, color='#008B8B', linewidth=3.0, label='BT', zorder=12)
+        ax1.plot(time_sec/60.0, et, color='#C71585', linewidth=2.5, label='BT', zorder=11)
+    ax1.plot(time_sec/60.0, bt, color='#008B8B', linewidth=3.0, label='IBTS', zorder=12)
 
     # --- Annotations ---
     annot_opts = dict(xycoords='data', textcoords='offset points', fontsize=9, arrowprops=dict(arrowstyle='-', color='black'))
