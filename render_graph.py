@@ -110,6 +110,16 @@ def render_roast_graph(alog_path, output_path):
     if power_data is not None: power_data = power_data[:limit]
     if fan_data is not None: fan_data = fan_data[:limit]
 
+    # 横軸を「投入 = 0 分」にそろえる (computed の時刻は投入からの秒数)。投入より前は描かない
+    timeindex = data.get('timeindex') or [0]
+    charge_idx = timeindex[0]
+    if 0 < charge_idx < limit:
+        time_sec = time_sec[charge_idx:] - time_sec[charge_idx]
+        bt = bt[charge_idx:]
+        if et is not None: et = et[charge_idx:]
+        if power_data is not None: power_data = power_data[charge_idx:]
+        if fan_data is not None: fan_data = fan_data[charge_idx:]
+
     # Padding
     p_times, p_vals = time_sec, power_data
     if power_data is not None:
@@ -134,7 +144,8 @@ def render_roast_graph(alog_path, output_path):
     drop_temp = computed.get('DROP_BT', bt[-1])
     charge_temp = computed.get('CHARGE_BT', bt[0])
 
-    over_150 = np.where(bt >= 150)[0]
+    # 投入直後は予熱の温度が残るので、ターニングポイントより後で探す
+    over_150 = np.where((bt >= 150) & (time_sec > tp_time))[0]
     dry_time = time_sec[over_150[0]] if len(over_150) > 0 else (tp_time + (fcs_time-tp_time)/2 if fcs_time > 0 else 0)
 
     # 5. Drawing
